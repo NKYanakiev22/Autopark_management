@@ -6,12 +6,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using DriveOps.Services;
 
 namespace DriveOps.Controllers;
 
 [Authorize]
 [AutoValidateAntiforgeryToken]
-public sealed class BookingsController(ApplicationDbContext context, UserManager<IdentityUser> userManager) : Controller
+public sealed class BookingsController(ApplicationDbContext context, UserManager<IdentityUser> userManager, BookingService bookingService) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -74,12 +75,9 @@ public sealed class BookingsController(ApplicationDbContext context, UserManager
         if (booking.EndAt <= booking.StartAt)
             ModelState.AddModelError(nameof(booking.EndAt), "The end must be after the start.");
 
-        if (vehicle is not null && booking.EndAt > booking.StartAt)
+        if (vehicle is not null && bookingService.IsPeriodValid(booking.StartAt, booking.EndAt, DateTime.Now))
         {
-            var hasConflict = await context.VehicleBookings.AnyAsync(existing =>
-                existing.VehicleID == booking.VehicleID &&
-                (existing.Status == "Pending" || existing.Status == "Approved") &&
-                existing.StartAt < booking.EndAt && existing.EndAt > booking.StartAt);
+            var hasConflict = await bookingService.HasConflictAsync(booking.VehicleID, booking.StartAt, booking.EndAt);
             if (hasConflict)
                 ModelState.AddModelError(string.Empty, "This vehicle already has a booking during that time.");
         }
