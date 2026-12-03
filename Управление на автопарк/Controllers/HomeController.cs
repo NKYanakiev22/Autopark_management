@@ -149,4 +149,8 @@ public sealed class HomeController(ApplicationDbContext context, UserManager<Ide
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() => View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult NotFoundPage() { Response.StatusCode = StatusCodes.Status404NotFound; return View("NotFound"); }
 }

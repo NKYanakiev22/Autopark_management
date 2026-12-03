@@ -93,8 +93,10 @@ public sealed class BookingsController(ApplicationDbContext context, UserManager
         booking.UserId = userId;
         booking.Status = "Pending";
         booking.CreatedAt = DateTime.UtcNow;
+        await using var transaction = await context.Database.BeginTransactionAsync();
         context.VehicleBookings.Add(booking);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
         TempData["Success"] = "Vehicle booking submitted for approval.";
         return RedirectToAction(nameof(Index));
     }
