@@ -1,7 +1,7 @@
 using DriveOps.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using DriveOps.Middleware;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using DriveOps.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,11 +25,36 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    options.Events = new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            else
+                context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        },
+        OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            else
+                context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        }
+    };
 });
 
 var app = builder.Build();
 
-app.UseMiddleware<GlobalErrorHandlingMiddleware>();
+app.UseExceptionHandler("/Home/Error");
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), api =>
+    api.UseExceptionHandler(handler => handler.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new { error = "An unexpected error occurred." });
+    })));
 
 if (!app.Environment.IsDevelopment())
 {

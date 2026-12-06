@@ -68,14 +68,15 @@ public sealed class BookingsController(ApplicationDbContext context, UserManager
         var vehicle = await context.Vehicles.FirstOrDefaultAsync(item =>
             item.VehicleID == booking.VehicleID && item.Status == "Active");
 
+        var now = DateTime.Now;
         if (vehicle is null)
             ModelState.AddModelError(nameof(booking.VehicleID), "Choose an active vehicle.");
-        if (booking.StartAt <= DateTime.Now)
+        if (booking.StartAt <= now)
             ModelState.AddModelError(nameof(booking.StartAt), "Choose a start time in the future.");
         if (booking.EndAt <= booking.StartAt)
             ModelState.AddModelError(nameof(booking.EndAt), "The end must be after the start.");
 
-        if (vehicle is not null && bookingService.IsPeriodValid(booking.StartAt, booking.EndAt, DateTime.Now))
+        if (vehicle is not null && bookingService.IsPeriodValid(booking.StartAt, booking.EndAt, now))
         {
             var hasConflict = await bookingService.HasConflictAsync(booking.VehicleID, booking.StartAt, booking.EndAt);
             if (hasConflict)
